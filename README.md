@@ -2,13 +2,11 @@
 
 tuskott 是一个为 Spring Boot 应用提供 [TUS 协议](https://tus.io/protocols/resumable-upload) 支持的 Starter。tus 是一个基于 HTTP 的可恢复文件上传开放协议。
 
-当前版本：`0.0.4`
-
 ```xml
 <dependency>
   <groupId>cc.ddrpa.tuskott</groupId>
   <artifactId>tuskott-spring-boot-starter</artifactId>
-  <version>0.0.4</version>
+  <version>0.0.5</version>
 </dependency>
 ```
 

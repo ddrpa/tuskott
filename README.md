@@ -6,9 +6,11 @@ tuskott 是一个为 Spring Boot 应用提供 [TUS 协议](https://tus.io/protoc
 <dependency>
   <groupId>cc.ddrpa.tuskott</groupId>
   <artifactId>tuskott-spring-boot-starter</artifactId>
-  <version>0.0.5</version>
+  <version>0.1.0-SNAPSHOT</version>
 </dependency>
 ```
+
+> **注意**：自 `0.1.0` 起，本 Starter 不再传递引入 `spring-boot-starter-web`、`spring-webmvc`、Tomcat 或 Jackson。集成项目需自行提供 Spring Boot Servlet Web 运行环境（例如 `spring-boot-starter-web` 搭配 Tomcat / Undertow / Jetty）。详见下方「[注意事项与 0.1.0 变更说明](#注意事项与-010-变更说明)」。
 
 ## 协议支持
 
@@ -47,7 +49,7 @@ tuskott 采用可插拔的组件化设计，核心处理逻辑由 `TuskottProces
 
 ### 端点注册
 
-tuskott 在应用启动时通过 `RequestMappingHandlerMapping` 动态注册 HTTP 端点，无需手动编写 Controller。默认端点路径为 `/tus/files`，可通过 `tuskott.base-path` 配置修改。
+tuskott 在应用启动时通过 Spring Boot `ServletRegistrationBean` 注册标准 Jakarta `HttpServlet`（`TuskottServlet`），无需手动编写 Controller，也不再依赖 `spring-webmvc`。默认端点路径为 `/tus/files`（映射 `/tus/files` 与 `/tus/files/*`），可通过 `tuskott.base-path` 配置修改。
 
 注册的端点包括：
 
@@ -58,6 +60,21 @@ tuskott 在应用启动时通过 `RequestMappingHandlerMapping` 动态注册 HTT
 | HEAD | `/tus/files/{resource}` | 查询上传进度 |
 | PATCH | `/tus/files/{resource}` | 上传数据 |
 | DELETE | `/tus/files/{resource}` | 终止上传 |
+
+## 注意事项与 0.1.0 变更说明
+
+自 **`0.1.0`** 起，tuskott 将端点注册方式从 Spring MVC `RequestMappingHandlerMapping` 重构为标准 Jakarta `HttpServlet`（通过 `ServletRegistrationBean` 注册），并彻底移除了对 `spring-boot-starter-web` 与 `spring-webmvc` 的依赖。升级或新集成时请注意以下事项：
+
+1. **宿主持有 Web 容器与日志/注解依赖**
+   - 本 Starter 仅对外传递 `commons-io` 与 `spring-boot-autoconfigure`，不再传递引入 `spring-boot-starter-web`、Tomcat、Jackson、Logback 或 `spring-boot-configuration-processor`。
+   - 集成项目需自行提供 Spring Boot Servlet Web 环境（如 `spring-boot-starter-web` + Tomcat / Undertow / Jetty）及 SLF4J 日志实现（Spring Boot 应用默认已包含）。
+
+2. **TUS 请求不经过 Spring MVC `DispatcherServlet`**
+   - **鉴权与安全**：基于 Servlet `Filter` 的鉴权机制（例如 Spring Security `SecurityFilterChain`、自定义 `OncePerRequestFilter`）以及网关/反向代理鉴权**正常生效**；基于 Spring MVC `HandlerInterceptor`（`WebMvcConfigurer.addInterceptors`）的拦截器**不会拦截** TUS 端点，如有依赖请迁移至 Servlet `Filter`。
+   - **跨域（CORS）**：基于 Servlet `CorsFilter`、Spring Security `.cors(...)` 或反向代理（Nginx）的跨域配置**正常生效**；仅通过 `WebMvcConfigurer.addCorsMappings` 配置的跨域规则**不会生效**。
+   - **全局异常处理**：不会经过 `@ControllerAdvice` / `@ExceptionHandler`，TUS 协议错误由 `TuskottProcessor` 按 RFC 7807（`application/problem+json`）直接返回。
+   - **路径前缀**：TUS 端点挂载在 `server.servlet.context-path + tuskott.base-path + /files` 下，**不受** `spring.mvc.servlet.path` 配置影响。
+   - **自定义注册**：如需定制 Servlet 注册参数（如加载顺序或异步支持），可自行声明名为 `tuskottServletRegistration` 的 `ServletRegistrationBean<TuskottServlet>` Bean 以覆盖默认注册。
 
 ## 配置
 

@@ -8,27 +8,25 @@ import cc.ddrpa.tuskott.event.annotation.PostComplete;
 import cc.ddrpa.tuskott.event.annotation.PostCreate;
 import cc.ddrpa.tuskott.event.annotation.PostTerminate;
 import cc.ddrpa.tuskott.properties.TuskottProperties;
+import cc.ddrpa.tuskott.servlet.TuskottServlet;
 import cc.ddrpa.tuskott.tus.TuskottProcessor;
 import cc.ddrpa.tuskott.tus.lock.LockProvider;
 import cc.ddrpa.tuskott.tus.resource.UploadResourceTracker;
 import cc.ddrpa.tuskott.tus.storage.Storage;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.Servlet;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -37,7 +35,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-@Configuration
+@AutoConfiguration
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@ConditionalOnClass({Servlet.class, ServletRegistrationBean.class})
 @EnableConfigurationProperties(TuskottProperties.class)
 public class TuskottAutoConfiguration implements ApplicationContextAware {
 
@@ -103,70 +103,33 @@ public class TuskottAutoConfiguration implements ApplicationContextAware {
     }
 
     @Bean
-    public ApplicationRunner runner(
-            @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping,
-            TuskottProcessor tuskottProcessor) {
-        return args -> {
-            registerEndpoints(handlerMapping, tuskottProcessor);
-            registerEventHandler(tuskottProcessor);
-        };
+    @ConditionalOnMissingBean(name = "tuskottServletRegistration")
+    public ServletRegistrationBean<TuskottServlet> tuskottServletRegistration(TuskottProcessor tuskottProcessor) {
+        String baseEndpoint = normalizeBasePath(tuskottProperties.getBasePath()) + "/files";
+        TuskottServlet servlet = new TuskottServlet(tuskottProcessor, tuskottProperties.getExtension());
+        ServletRegistrationBean<TuskottServlet> registration =
+                new ServletRegistrationBean<>(servlet, baseEndpoint, baseEndpoint + "/*");
+        registration.setName("tuskottServlet");
+        return registration;
     }
 
-    private void registerEndpoints(
-            RequestMappingHandlerMapping handlerMapping,
-            TuskottProcessor tuskottProcessor) throws NoSuchMethodException {
-        String baseEndpoint = tuskottProperties.getBasePath() + "/files";
-        TuskottProperties.Extension extensionConfiguration = tuskottProperties.getExtension();
+    @Bean
+    public ApplicationRunner tuskottEventCallbackRunner(TuskottProcessor tuskottProcessor) {
+        return args -> registerEventHandler(tuskottProcessor);
+    }
 
-        handlerMapping.registerMapping(
-                RequestMappingInfo
-                        .paths(baseEndpoint)
-                        .methods(RequestMethod.OPTIONS)
-                        .build(),
-                tuskottProcessor,
-                new HandlerMethod(tuskottProcessor, "options", HttpServletRequest.class,
-                        HttpServletResponse.class).getMethod());
-
-        if (extensionConfiguration.isEnableCreation()) {
-            handlerMapping.registerMapping(
-                    RequestMappingInfo
-                            .paths(baseEndpoint)
-                            .methods(RequestMethod.POST)
-                            .build(),
-                    tuskottProcessor,
-                    new HandlerMethod(tuskottProcessor, "create", HttpServletRequest.class,
-                            HttpServletResponse.class).getMethod());
+    static String normalizeBasePath(String basePath) {
+        if (basePath == null || basePath.isBlank()) {
+            return "";
         }
-
-        handlerMapping.registerMapping(
-                RequestMappingInfo
-                        .paths(baseEndpoint + "/{resource}")
-                        .methods(RequestMethod.HEAD)
-                        .build(),
-                tuskottProcessor,
-                new HandlerMethod(tuskottProcessor, "head", String.class, HttpServletRequest.class,
-                        HttpServletResponse.class).getMethod());
-
-        handlerMapping.registerMapping(
-                RequestMappingInfo
-                        .paths(baseEndpoint + "/{resource}")
-                        .methods(RequestMethod.PATCH)
-                        .build(),
-                tuskottProcessor,
-                new HandlerMethod(tuskottProcessor, "patch", String.class, HttpServletRequest.class,
-                        HttpServletResponse.class).getMethod());
-
-        if (extensionConfiguration.isEnableTermination()) {
-            handlerMapping.registerMapping(
-                    RequestMappingInfo
-                            .paths(baseEndpoint + "/{resource}")
-                            .methods(RequestMethod.DELETE)
-                            .build(),
-                    tuskottProcessor,
-                    new HandlerMethod(tuskottProcessor, "termination", String.class,
-                            HttpServletRequest.class,
-                            HttpServletResponse.class).getMethod());
+        String normalized = basePath.trim();
+        if (!normalized.startsWith("/")) {
+            normalized = "/" + normalized;
         }
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 
     private void registerEventHandler(TuskottProcessor tuskottProcessor) {

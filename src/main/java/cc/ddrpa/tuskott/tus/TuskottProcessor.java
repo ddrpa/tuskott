@@ -16,7 +16,6 @@ import org.apache.commons.io.input.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -175,7 +174,7 @@ public class TuskottProcessor {
     /**
      * A HEAD request is used to determine the offset at which the upload should be continued.
      */
-    public void head(@PathVariable("resource") String resourceId,
+    public void head(String resourceId,
                      HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setHeader(ConstantsPool.HEADER_ACCESS_CONTROL_EXPOSE_HEADERS,
                 ConstantsPool.ACCESS_CONTROL_EXPOSE_HEADERS);
@@ -218,7 +217,7 @@ public class TuskottProcessor {
     /**
      * the Client uses the PATCH method to resume the upload
      */
-    public void patch(@PathVariable("resource") String resourceId,
+    public void patch(String resourceId,
                       HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setHeader(ConstantsPool.HEADER_ACCESS_CONTROL_EXPOSE_HEADERS,
                 ConstantsPool.ACCESS_CONTROL_EXPOSE_HEADERS);
@@ -383,7 +382,7 @@ public class TuskottProcessor {
      * a way for the Client to terminate completed and unfinished uploads allowing the Server to
      * free up used resources.
      */
-    public void termination(@PathVariable("resource") String resourceId,
+    public void termination(String resourceId,
                             HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setHeader(ConstantsPool.HEADER_ACCESS_CONTROL_EXPOSE_HEADERS,
                 ConstantsPool.ACCESS_CONTROL_EXPOSE_HEADERS);

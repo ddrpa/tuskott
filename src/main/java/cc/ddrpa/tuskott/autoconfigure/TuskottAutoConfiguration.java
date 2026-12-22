@@ -118,7 +118,13 @@ public class TuskottAutoConfiguration implements ApplicationContextAware {
         return args -> registerEventHandler(tuskottProcessor);
     }
 
-    static String normalizeBasePath(String basePath) {
+    /**
+     * Normalize {@code tuskott.base-path} so it is either empty or starts with {@code /} and has no trailing {@code /}.
+     *
+     * @param basePath raw {@code tuskott.base-path} value
+     * @return normalized base path prefix
+     */
+    public static String normalizeBasePath(String basePath) {
         if (basePath == null || basePath.isBlank()) {
             return "";
         }

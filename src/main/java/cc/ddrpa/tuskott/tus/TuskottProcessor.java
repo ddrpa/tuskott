@@ -59,10 +59,17 @@ public class TuskottProcessor {
         if (tuskottProperties.getBehindProxy().isEnable()) {
             TuskottProperties.BehindProxy behindProxyConfiguration = tuskottProperties.getBehindProxy();
             String fetchFromGivenUriHeader = behindProxyConfiguration.getHeader();
-            uploadLocationHelperFunction = (req, resourceId) ->
-                    req.getHeader(fetchFromGivenUriHeader) + "/" + resourceId;
+            uploadLocationHelperFunction = (req, resourceId) -> {
+                String originalUri = req.getHeader(fetchFromGivenUriHeader);
+                if (StringUtils.hasText(originalUri)) {
+                    return buildUploadLocation(originalUri, resourceId);
+                }
+                logger.warn("Behind-proxy enabled but header '{}' is missing or blank, falling back to request URI",
+                        fetchFromGivenUriHeader);
+                return buildUploadLocation(req.getRequestURI(), resourceId);
+            };
         } else {
-            uploadLocationHelperFunction = (req, resourceId) -> req.getRequestURI() + "/" + resourceId;
+            uploadLocationHelperFunction = (req, resourceId) -> buildUploadLocation(req.getRequestURI(), resourceId);
         }
         TuskottProperties.Extension extensionConfiguration = tuskottProperties.getExtension();
         List<String> enabledExtensions = new ArrayList<>();
@@ -573,6 +580,14 @@ public class TuskottProcessor {
                 }
             });
         }
+    }
+
+    static String buildUploadLocation(String baseUri, String resourceId) {
+        String normalized = baseUri == null ? "" : baseUri.trim();
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized + "/" + resourceId;
     }
 
     public UploadResourceTracker getTracker() {

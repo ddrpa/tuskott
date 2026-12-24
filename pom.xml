@@ -5,9 +5,16 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>cc.ddrpa.tuskott</groupId>
-    <artifactId>tuskott-spring-boot-starter</artifactId>
+    <artifactId>tuskott-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
     <name>${project.groupId}:${project.artifactId}</name>
+
+    <modules>
+        <module>tuskott-core</module>
+        <module>tuskott-spring-boot-starter</module>
+        <module>tuskott-spring-boot4-starter</module>
+    </modules>
 
     <licenses>
         <license>
@@ -17,7 +24,7 @@
     </licenses>
 
     <url>https://github.com/ddrpa/tuskott</url>
-    <description>A Spring Boot Starter that bring tus support.</description>
+    <description>A lightweight, pluggable TUS resumable upload implementation for Jakarta Servlet and Spring Boot.</description>
 
     <developers>
         <developer>
@@ -30,8 +37,7 @@
 
     <scm>
         <connection>scm:git:git://github.com/ddrpa/tuskott.git</connection>
-        <developerConnection>scm:git:ssh://github.com:ddrpa/tuskott.git
-        </developerConnection>
+        <developerConnection>scm:git:ssh://github.com:ddrpa/tuskott.git</developerConnection>
         <url>http://github.com/ddrpa/tuskott/tree/master</url>
     </scm>
 
@@ -41,66 +47,54 @@
         <maven.compiler.target>${java.version}</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <spring-boot.version>3.5.16</spring-boot.version>
-        <common-io.version>2.21.0</common-io.version>
+        <commons-io.version>2.21.0</commons-io.version>
+        <jakarta-servlet.version>6.0.0</jakarta-servlet.version>
+        <jakarta-annotation.version>2.1.1</jakarta-annotation.version>
+        <slf4j.version>2.0.18</slf4j.version>
+        <junit.version>5.12.2</junit.version>
+        <mockito.version>5.17.0</mockito.version>
+
+        <spring-boot3.version>3.5.16</spring-boot3.version>
+        <spring-boot4.version>4.1.4</spring-boot4.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-dependencies</artifactId>
-                <version>${spring-boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
+                <groupId>cc.ddrpa.tuskott</groupId>
+                <artifactId>tuskott-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.servlet</groupId>
+                <artifactId>jakarta.servlet-api</artifactId>
+                <version>${jakarta-servlet.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.annotation</groupId>
+                <artifactId>jakarta.annotation-api</artifactId>
+                <version>${jakarta-annotation.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
 
-    <dependencies>
-        <dependency>
-            <groupId>commons-io</groupId>
-            <artifactId>commons-io</artifactId>
-            <version>${common-io.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-autoconfigure</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.servlet</groupId>
-            <artifactId>jakarta.servlet-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.annotation</groupId>
-            <artifactId>jakarta.annotation-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-configuration-processor</artifactId>
-            <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-core</artifactId>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
-
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
             <plugin>
                 <groupId>org.sonatype.central</groupId>
                 <artifactId>central-publishing-maven-plugin</artifactId>
